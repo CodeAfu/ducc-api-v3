@@ -437,7 +437,7 @@ func (h *handler) GetElementIconByName(w http.ResponseWriter, r *http.Request) {
 	val, ok := c.Get(cacheKey)
 	if ok {
 		if byteVal, ok := val.(string); ok {
-			w.Header().Set("Content-Type", "image/webp")
+			w.Header().Set("Content-Type", "image/png")
 			w.WriteHeader(http.StatusOK)
 			_, err := w.Write([]byte(byteVal))
 			if err != nil {
@@ -447,7 +447,7 @@ func (h *handler) GetElementIconByName(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	webpIcon, err := h.service.GetElementIconByName(ctx, elementName)
+	pngIcon, err := h.service.GetElementIconByName(ctx, elementName)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
 			slog.Error("request timed out", "element", elementName)
@@ -458,11 +458,11 @@ func (h *handler) GetElementIconByName(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	c.Set(cacheKey, webpIcon, time.Minute*360)
+	c.Set(cacheKey, pngIcon, time.Minute*360)
 
 	w.Header().Set("Content-Type", "image/webp")
 	w.WriteHeader(http.StatusOK)
-	_, err = w.Write([]byte(webpIcon))
+	_, err = w.Write([]byte(pngIcon))
 	if err != nil {
 		slog.Error("failed to write image to response", "err", err)
 	}

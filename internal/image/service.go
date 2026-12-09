@@ -30,7 +30,17 @@ func NewService(repo *repo.Queries, db *pgxpool.Pool) ImageService {
 }
 
 func (s *svc) GetImages(ctx context.Context) ([]repo.Image, error) {
-	return s.repo.GetImages(ctx)
+	images, err := s.repo.GetImages(ctx)
+	if err != nil {
+		return []repo.Image{}, err
+	}
+	res := make([]repo.Image, 0, len(images))
+	for _, img := range images {
+		if !img.IsInternal {
+			res = append(res, img)
+		}
+	}
+	return res, nil
 }
 
 func (s *svc) GetImageById(ctx context.Context, id int64) (repo.Image, error) {

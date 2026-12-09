@@ -138,7 +138,10 @@ SELECT id from elements WHERE name = $1;
 SELECT * FROM elements;
 
 -- name: GetElementIconByName :one
-SELECT icon_url from elements where name = $1;
+SELECT i.img_data
+FROM elements AS e
+JOIN images AS i ON i.id = e.image_id
+WHERE e.name = $1;
 
 -- name: GetProfileCharStats :one
 SELECT

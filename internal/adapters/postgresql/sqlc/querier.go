@@ -36,7 +36,7 @@ type Querier interface {
 	GetBingo(ctx context.Context) ([]Bingo, error)
 	GetBingoByEmail(ctx context.Context, createdByEmail pgtype.Text) ([]Bingo, error)
 	GetBingoById(ctx context.Context, id int64) (Bingo, error)
-	GetElementIconByName(ctx context.Context, name string) (pgtype.Text, error)
+	GetElementIconByName(ctx context.Context, name string) ([]byte, error)
 	GetElementId(ctx context.Context, name string) (int16, error)
 	GetGenshinChar(ctx context.Context, id int64) (GetGenshinCharRow, error)
 	GetHylCommentByAuthor(ctx context.Context, author string) ([]HylComment, error)

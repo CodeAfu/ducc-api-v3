@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/CodeAfu/go-ducc-api/internal/adapters/http/httputil"
 	repo "github.com/CodeAfu/go-ducc-api/internal/adapters/postgresql/sqlc"
@@ -83,6 +84,13 @@ func (h *handler) GetImageById(w http.ResponseWriter, r *http.Request) {
 func (h *handler) CreateImage(w http.ResponseWriter, r *http.Request) {
 	claims, ok := clerk.SessionClaimsFromContext(r.Context())
 	if !ok {
+		auth := strings.TrimSpace(r.Header.Get("Authorization"))
+		token, bearer_ok := strings.CutPrefix(auth, "Bearer ")
+		slog.Warn("image upload missing Clerk claims",
+			"auth_present", auth != "",
+			"bearer_prefix", bearer_ok,
+			"jwt_segments", strings.Split(token, "."),
+		)
 		http.Error(w, "no session claims found", http.StatusUnauthorized)
 		return
 	}

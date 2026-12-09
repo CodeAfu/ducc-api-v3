@@ -39,6 +39,7 @@ type Element struct {
 	ID      int16       `json:"id"`
 	Name    string      `json:"name"`
 	IconUrl pgtype.Text `json:"icon_url"`
+	ImageID pgtype.Int8 `json:"image_id"`
 }
 
 type GenshinProfile struct {
@@ -93,6 +94,7 @@ type Image struct {
 	Filename    string             `json:"filename"`
 	Fileext     string             `json:"fileext"`
 	IsProtected bool               `json:"is_protected"`
+	IsInternal  bool               `json:"is_internal"`
 }
 
 type ProfileChar struct {

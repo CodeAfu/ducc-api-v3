@@ -4,8 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"io"
-	"net/http"
 
 	"github.com/CodeAfu/go-ducc-api/internal/adapters/postgresql/pgerr"
 	repo "github.com/CodeAfu/go-ducc-api/internal/adapters/postgresql/sqlc"
@@ -34,7 +32,7 @@ type Service interface {
 
 	GetAllElements(ctx context.Context) ([]repo.Element, error)
 	GetElementId(ctx context.Context, name string) (int16, error)
-	GetElementIconByName(ctx context.Context, name string) (string, error)
+	GetElementIconByName(ctx context.Context, name string) ([]byte, error)
 
 	GetProfileStats(ctx context.Context, profID int64) (profileStatsResponse, error)
 }
@@ -263,36 +261,8 @@ func (s *svc) GetElementId(ctx context.Context, name string) (int16, error) {
 	return s.repo.GetElementId(ctx, name)
 }
 
-func (s *svc) GetElementIconByName(ctx context.Context, name string) (string, error) {
-	iconUrl, err := s.repo.GetElementIconByName(ctx, name)
-	if err != nil {
-		return "", err
-	}
-	if iconUrl.Valid == false {
-		return "", ErrIconUrlNotFound
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, iconUrl.String, nil)
-	if err != nil {
-		return "", err
-	}
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", ErrExternalAPINotOK
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", nil
-	}
-
-	return string(body), nil
+func (s *svc) GetElementIconByName(ctx context.Context, name string) ([]byte, error) {
+	return s.repo.GetElementIconByName(ctx, name)
 }
 
 func (s *svc) GetProfileStats(ctx context.Context, profID int64) (profileStatsResponse, error) {

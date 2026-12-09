@@ -12,7 +12,7 @@ import (
 )
 
 const createImage = `-- name: CreateImage :one
-INSERT INTO images (img_data, img_hash, added_by, filename, fileext) VALUES ($1, $2, $3, $4, $5) RETURNING id, img_data, img_hash, created_at, updated_at, added_by, filename, fileext, is_protected
+INSERT INTO images (img_data, img_hash, added_by, filename, fileext) VALUES ($1, $2, $3, $4, $5) RETURNING id, img_data, img_hash, created_at, updated_at, added_by, filename, fileext, is_protected, is_internal
 `
 
 type CreateImageParams struct {
@@ -42,6 +42,7 @@ func (q *Queries) CreateImage(ctx context.Context, arg CreateImageParams) (Image
 		&i.Filename,
 		&i.Fileext,
 		&i.IsProtected,
+		&i.IsInternal,
 	)
 	return i, err
 }
@@ -56,7 +57,7 @@ func (q *Queries) DeleteImage(ctx context.Context, id int64) error {
 }
 
 const getImageByHash = `-- name: GetImageByHash :one
-SELECT id, img_data, img_hash, created_at, updated_at, added_by, filename, fileext, is_protected FROM images WHERE img_hash = $1
+SELECT id, img_data, img_hash, created_at, updated_at, added_by, filename, fileext, is_protected, is_internal FROM images WHERE img_hash = $1
 `
 
 func (q *Queries) GetImageByHash(ctx context.Context, imgHash string) (Image, error) {
@@ -72,12 +73,13 @@ func (q *Queries) GetImageByHash(ctx context.Context, imgHash string) (Image, er
 		&i.Filename,
 		&i.Fileext,
 		&i.IsProtected,
+		&i.IsInternal,
 	)
 	return i, err
 }
 
 const getImageById = `-- name: GetImageById :one
-SELECT id, img_data, img_hash, created_at, updated_at, added_by, filename, fileext, is_protected FROM images WHERE id = $1
+SELECT id, img_data, img_hash, created_at, updated_at, added_by, filename, fileext, is_protected, is_internal FROM images WHERE id = $1
 `
 
 func (q *Queries) GetImageById(ctx context.Context, id int64) (Image, error) {
@@ -93,12 +95,13 @@ func (q *Queries) GetImageById(ctx context.Context, id int64) (Image, error) {
 		&i.Filename,
 		&i.Fileext,
 		&i.IsProtected,
+		&i.IsInternal,
 	)
 	return i, err
 }
 
 const getImages = `-- name: GetImages :many
-SELECT id, img_data, img_hash, created_at, updated_at, added_by, filename, fileext, is_protected FROM images
+SELECT id, img_data, img_hash, created_at, updated_at, added_by, filename, fileext, is_protected, is_internal FROM images
 `
 
 func (q *Queries) GetImages(ctx context.Context) ([]Image, error) {
@@ -120,6 +123,7 @@ func (q *Queries) GetImages(ctx context.Context) ([]Image, error) {
 			&i.Filename,
 			&i.Fileext,
 			&i.IsProtected,
+			&i.IsInternal,
 		); err != nil {
 			return nil, err
 		}

@@ -92,7 +92,7 @@ func (app *application) mount() http.Handler {
 		r.Get("/api/v3/images/{id}", imageHandler.GetImageById)
 	})
 	r.Group(func(r chi.Router) {
-		// r.Use(app.useClerkAuthorization)
+		r.Use(clerkhttp.RequireHeaderAuthorization())
 		r.Post("/api/v3/images", imageHandler.CreateImage)
 		r.Delete("/api/v3/images/{id}", imageHandler.DeleteImage)
 	})

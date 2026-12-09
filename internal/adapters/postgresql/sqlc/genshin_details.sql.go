@@ -36,7 +36,7 @@ WITH inserted AS (
 SELECT
     profile_chars.prof_id, profile_chars.char_id, profile_chars.level, profile_chars.constellation, profile_chars.talent_na, profile_chars.talent_e, profile_chars.talent_q, profile_chars.notes, profile_chars.asc_level, profile_chars.talent_na_boosted, profile_chars.talent_e_boosted, profile_chars.talent_q_boosted,
     char_details.id, char_details.name, char_details.element_id, char_details.stars, char_details.icon, char_details.notes, char_details.created_at, char_details.updated_at, char_details.display_name,
-    elements.id, elements.name, elements.icon_url
+    elements.id, elements.name, elements.icon_url, elements.image_id
 FROM inserted profile_chars -- Alias the CTE result as the table name for sqlc
 JOIN char_details ON profile_chars.char_id = char_details.id
 JOIN elements ON char_details.element_id = elements.id
@@ -102,6 +102,7 @@ func (q *Queries) AddCharToProfile(ctx context.Context, arg AddCharToProfilePara
 		&i.Element.ID,
 		&i.Element.Name,
 		&i.Element.IconUrl,
+		&i.Element.ImageID,
 	)
 	return i, err
 }
@@ -237,7 +238,7 @@ WITH updated AS (
 SELECT
     profile_chars.prof_id, profile_chars.char_id, profile_chars.level, profile_chars.constellation, profile_chars.talent_na, profile_chars.talent_e, profile_chars.talent_q, profile_chars.notes, profile_chars.asc_level, profile_chars.talent_na_boosted, profile_chars.talent_e_boosted, profile_chars.talent_q_boosted,
     char_details.id, char_details.name, char_details.element_id, char_details.stars, char_details.icon, char_details.notes, char_details.created_at, char_details.updated_at, char_details.display_name,
-    elements.id, elements.name, elements.icon_url
+    elements.id, elements.name, elements.icon_url, elements.image_id
 FROM updated
 JOIN profile_chars ON profile_chars.prof_id = updated.prof_id AND profile_chars.char_id = updated.char_id
 JOIN char_details ON profile_chars.char_id = char_details.id
@@ -306,6 +307,7 @@ func (q *Queries) EditCharFromProfile(ctx context.Context, arg EditCharFromProfi
 		&i.Element.ID,
 		&i.Element.Name,
 		&i.Element.IconUrl,
+		&i.Element.ImageID,
 	)
 	return i, err
 }
@@ -410,7 +412,7 @@ SELECT
     profile_chars.prof_id, profile_chars.char_id, profile_chars.level, profile_chars.constellation, profile_chars.talent_na, profile_chars.talent_e, profile_chars.talent_q, profile_chars.notes, profile_chars.asc_level, profile_chars.talent_na_boosted, profile_chars.talent_e_boosted, profile_chars.talent_q_boosted, 
     char_details.id, char_details.name, char_details.element_id, char_details.stars, char_details.icon, char_details.notes, char_details.created_at, char_details.updated_at, char_details.display_name, 
     genshin_profiles.id, genshin_profiles.name, genshin_profiles.notes, genshin_profiles.created_at, genshin_profiles.updated_at,
-    elements.id, elements.name, elements.icon_url
+    elements.id, elements.name, elements.icon_url, elements.image_id
 FROM profile_chars
 JOIN char_details ON profile_chars.char_id = char_details.id
 JOIN genshin_profiles ON profile_chars.prof_id = genshin_profiles.id
@@ -464,6 +466,7 @@ func (q *Queries) GetAllCharsFromProfile(ctx context.Context, profID int64) ([]G
 			&i.Element.ID,
 			&i.Element.Name,
 			&i.Element.IconUrl,
+			&i.Element.ImageID,
 		); err != nil {
 			return nil, err
 		}
@@ -476,7 +479,7 @@ func (q *Queries) GetAllCharsFromProfile(ctx context.Context, profID int64) ([]G
 }
 
 const getAllElements = `-- name: GetAllElements :many
-SELECT id, name, icon_url FROM elements
+SELECT id, name, icon_url, image_id FROM elements
 `
 
 func (q *Queries) GetAllElements(ctx context.Context) ([]Element, error) {
@@ -488,7 +491,12 @@ func (q *Queries) GetAllElements(ctx context.Context) ([]Element, error) {
 	var items []Element
 	for rows.Next() {
 		var i Element
-		if err := rows.Scan(&i.ID, &i.Name, &i.IconUrl); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.IconUrl,
+			&i.ImageID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -550,14 +558,17 @@ func (q *Queries) GetAllGenshinChars(ctx context.Context) ([]GetAllGenshinCharsR
 }
 
 const getElementIconByName = `-- name: GetElementIconByName :one
-SELECT icon_url from elements where name = $1
+SELECT i.img_data
+FROM elements AS e
+JOIN images AS i ON i.id = e.image_id
+WHERE e.name = $1
 `
 
-func (q *Queries) GetElementIconByName(ctx context.Context, name string) (pgtype.Text, error) {
+func (q *Queries) GetElementIconByName(ctx context.Context, name string) ([]byte, error) {
 	row := q.db.QueryRow(ctx, getElementIconByName, name)
-	var icon_url pgtype.Text
-	err := row.Scan(&icon_url)
-	return icon_url, err
+	var img_data []byte
+	err := row.Scan(&img_data)
+	return img_data, err
 }
 
 const getElementId = `-- name: GetElementId :one
